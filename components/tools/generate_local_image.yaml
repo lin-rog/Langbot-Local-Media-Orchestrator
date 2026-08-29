@@ -26,7 +26,7 @@ spec:
     MAY call it spontaneously during casual role-play only when sharing a picture is contextually natural and not disruptive. Do not use it merely because visual objects are mentioned, when discussing art hypothetically, or when the user only wants text analysis.
     Use the current conversation to create a concise drawing_request that preserves only details relevant to the requested image.
     Do not call it merely because an image was received or discussed. Do not call it more than once in a turn.
-    A separate stateless DeepSeek call compiles positive/negative prompts and decides person-versus-ordinary settings. Do not put diffusion syntax in drawing_request.
+    A separate stateless call to the configured prompt model compiles positive/negative prompts and decides person-versus-ordinary settings. Do not put diffusion syntax in drawing_request.
     The plugin automatically adds the fixed anime style and configured LoRA trigger/weights.
     After a successful queue result, briefly say drawing has started. Do not pretend the image is already visible, and do not continue asking questions until the image arrives.
 execution:

@@ -1,36 +1,47 @@
-# 本地视觉绘图协调器
+# LangBot 本地视觉绘图协调器
 
-## 链路
+为 LangBot 提供当前回合安全识图和本机 ComfyUI 绘图。识图结果作为只对当前回合有效的结构化观察注入；绘图通过 Docker 与 Windows 共同挂载的文件队列交接，不开放局域网桥接端口。
 
-1. 图片消息由启航的 `gemini-3.5-flash` 分析。
-2. 图片带文字时，原文字仍保持为 `user` 消息；视觉结果以只对当前回合有效的结构化 `system` 观察传给 DeepSeek。
-3. 纯图片时，视觉结果同样是结构化观察，并明确告诉 DeepSeek 用户没有附带文字。
-4. 视觉描述不会伪装成用户消息，也不会单独写入聊天记录。
+## 前置条件
+
+- LangBot 4.3 或更高版本；Docker 部署需把一个 Windows 队列目录挂载到 `bridge_shared_dir`。
+- 识图：OpenAI 兼容的多模态 API 地址、Key 和模型。图片及随图文字会发送给该服务商。
+- 绘图：Windows 10/11、Python 3.11+、可通过本机 API 调用的 ComfyUI、兼容模型和 `windows_bridge/bridge_worker.py`。
+- 当前 worker 固定构建 Anima/Qwen 风格节点图，使用 `UNETLoader`、两个模型 LoRA、`CLIPLoader`、`VAELoader`、`KSampler` 和 `SaveImage`；其他工作流需自行适配。
+
+插件不包含 API Key、工作流、模型、文本编码器、VAE、LoRA、生成图片或真实队列数据。
 
 ## 两种绘图方式
 
-- `!stu (提示词) (GDC权重) (尺寸)`：完全绕过模型。默认人物图、GDC 0.60、默认尺寸。可追加 `--normal` 强制普通图。
-- `generate_local_image` 工具：当前聊天 DeepSeek 只提交一段精简、自包含的绘图意图。插件再调用 WebUI 选择的 DeepSeek 模型做一次无状态提示词整理，完整正负提示词不写入聊天历史，也不创建新的 QQ 会话。
+```text
+!localdraw (提示词) (角色 LoRA 权重) (1024x1024)
+```
 
-人物图自动添加 `GDCqw` 和固定画风，使用 Turbo 0.15 + GDCqw 0.60。普通图不添加 `GDCqw`，使用 Turbo 0.30 + GDCqw 0。
+普通图追加 `--normal`。该路径不读取聊天上下文；若开启中文整理，只把命令文字单独发给所选提示词模型，调用无会话状态。
 
-## Windows 绘图桥
+模型自主绘图需把 `generate_local_image` 工具加入流水线。当用户明确要求画、生成或展示图片时，对话模型可调用它。扩散提示词由单独的无状态调用整理，不写入聊天历史。
 
-LangBot 插件位于 Linux Docker 容器，无法直接启动 Windows 程序。因此 `windows_bridge/bridge_server.py` 必须在 Windows 上运行：
+## Windows worker
 
-1. 将 `bridge_config.example.json` 复制为 `bridge_config.json`。
-2. 把 `token` 改成较长随机值，并把同一值填入插件 WebUI 的“绘图桥令牌”。
-3. Docker Compose 将 `D:/LB/ComfyBridge/queue` 挂载为插件容器内的 `/app/data/comfy_bridge`。
-4. 以 PowerShell 运行 `install_bridge_task.ps1 -BridgeDirectory <windows_bridge目录>`，注册登录时隐藏启动的计划任务。
-5. 插件与 Windows 进程只通过该本地目录交换任务、状态和图片；不监听任何局域网端口。ComfyUI 本身也仅监听 `127.0.0.1:8188`。
+1. 把 `windows_bridge` 复制到固定目录。
+2. 将 `bridge_config.example.json` 复制为 `bridge_config.json`，填写队列、ComfyUI 路径和模型名。
+3. 将 Windows `shared_root` 挂载到容器，并让 WebUI 的 `bridge_shared_dir` 指向容器路径。
+4. 先前台测试：
 
-## 流水线
+   ```powershell
+   python .\bridge_worker.py --config .\bridge_config.json
+   ```
 
-安装后先在插件配置中选择“绘图提示词整理模型”，再在流水线“扩展集成”中加入本插件的 `generate_local_image` 工具。若不加入，`!stu` 和识图仍可工作，但模型不会自主绘图。
+5. 验证后可在管理员 PowerShell 安装隐藏任务：
 
-## 忙碌与失败
+   ```powershell
+   .\install_bridge_task.ps1 -BridgeDirectory "C:\LangBotBridge\ComfyBridge" -Pythonw "C:\Python311\pythonw.exe"
+   ```
 
-- 本地绘图开始后，会话进入忙碌状态。此时新消息在 `PersonMessageReceived` 阶段被阻止，不进入模型上下文，只回复 WebUI 中设置的固定忙碌消息。
-- 默认生成截止时间为 180 秒。生成完成后，发送阶段仍保持忙碌。
-- 图片发送调用会直接返回成功或异常；只有明确异常才重试，避免无法确认时盲目重发造成重复图片。默认最多发送三次，间隔约 3 秒、10 秒。
-- 成功发送或最终失败后才解除忙碌锁。
+卸载任务：
+
+```powershell
+Unregister-ScheduledTask -TaskName "LangBot-ComfyUI-Bridge" -Confirm:$false
+```
+
+与 Irodori 共用显卡时，可让两个 worker 使用同一个 `gpu_lock_file`。数据流见 [PRIVACY.md](../PRIVACY.md)，第三方许可见 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)。

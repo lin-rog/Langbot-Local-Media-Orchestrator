@@ -3,6 +3,10 @@ __pycache__/
 *.log
 *.tmp
 .pytest_cache/
+.venv/
+dist/
+*.lbpkg
+.env
 
 # Runtime state and local credentials/configuration
 state.json
@@ -20,3 +24,8 @@ audio/
 status/
 processing/
 control/
+
+# Source-only files excluded from .lbpkg by the current CLI
+.gitignore
+.github/
+tests/

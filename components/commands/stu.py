@@ -11,12 +11,12 @@ class StuCommand(Command):
     async def initialize(self) -> None:
         await super().initialize()
 
-        @self.subcommand(name="*", help="Direct drawing", usage="stu (prompt) (GDC weight) (size) [--normal]")
+        @self.subcommand(name="*", help="Direct drawing", usage="localdraw (prompt) (character LoRA weight) (size) [--normal]")
         async def draw(context: ExecuteContext) -> AsyncGenerator[CommandReturn, None]:
             parsed = self.plugin.parse_stu_arguments(context.command_text) if hasattr(self.plugin, "parse_stu_arguments") else {}
             prompt = str(parsed.get("prompt", "") or "").strip()
             if not prompt:
-                yield CommandReturn(text="用法：!stu (提示词) (GDC权重) (1024x1024)，普通图追加 --normal")
+                yield CommandReturn(text="用法：!localdraw (提示词) (角色 LoRA 权重) (1024x1024)，普通图追加 --normal")
                 return
             api = QueryBasedAPIProxy(query_id=context.query_id, plugin_runtime_handler=self.plugin.plugin_runtime_handler)
             bot_uuid = str(await api.get_bot_uuid())

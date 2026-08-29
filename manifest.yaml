@@ -4,7 +4,7 @@ metadata:
   author: lin-rog
   name: local-media-orchestrator
   repository: https://github.com/lin-rog/Langbot-Local-Media-Orchestrator
-  version: 0.3.1
+  version: 0.4.0
   description:
     en_US: Context-safe image understanding and guarded local ComfyUI generation.
     zh_Hans: 安全识图与本地 ComfyUI 绘图协调器。
@@ -21,11 +21,12 @@ spec:
   - name: vision_enabled
     type: boolean
     label: {en_US: Enable vision, zh_Hans: 启用识图}
-    default: true
+    default: false
   - name: vision_api_base_url
     type: string
     label: {en_US: Vision API base URL, zh_Hans: 识图 API 基础地址}
-    default: https://api.qhaigc.net/v1
+    description: {en_US: Base URL of an OpenAI-compatible multimodal API. Image content and accompanying text are sent to this provider., zh_Hans: OpenAI 兼容多模态 API 的基础地址；图片内容与随图文字会发送给该服务商。}
+    default: ''
   - name: vision_api_key
     type: string
     label: {en_US: Vision API key, zh_Hans: 识图 API Key}
@@ -33,12 +34,12 @@ spec:
   - name: vision_model
     type: string
     label: {en_US: Vision model, zh_Hans: 识图模型}
-    default: gemini-3.5-flash
+    default: ''
   - name: vision_fallback_models
     type: string
     label: {en_US: Vision fallback models, zh_Hans: 识图备用模型}
     description: {en_US: Comma-separated models tried when the primary route fails., zh_Hans: 主模型路由失败时依次尝试，使用英文逗号分隔。}
-    default: gemini-2.5-flash
+    default: ''
   - name: vision_endpoint
     type: string
     label: {en_US: Vision endpoint, zh_Hans: 识图接口路径}
@@ -66,12 +67,11 @@ spec:
   - name: draw_enabled
     type: boolean
     label: {en_US: Enable local drawing, zh_Hans: 启用本地绘图}
-    default: true
+    default: false
   - name: prompt_model
     type: llm-model-selector
     label: {en_US: Prompt compiler model, zh_Hans: 绘图提示词整理模型}
-    description: {en_US: Select the configured DeepSeek model. Calls are stateless and do not enter chat history., zh_Hans: 选择已配置的 DeepSeek 模型；整理调用无会话状态，不写入聊天历史。}
-    required: true
+    description: {en_US: Select a configured chat model. Prompt compilation is stateless and is not written into chat history., zh_Hans: 选择已配置的对话模型；提示词整理调用无会话状态，也不会写入聊天历史。}
   - name: prompt_compiler_instruction
     type: text
     label: {en_US: Prompt compiler instruction, zh_Hans: 绘图提示词整理规则}
@@ -127,16 +127,16 @@ spec:
     default: Japanese anime style, cinematic atmosphere, soft lighting, vibrant colors, clean line art, detailed background
   - name: explicit_default_person
     type: boolean
-    label: {en_US: Explicit command defaults to person, zh_Hans: '!stu 默认按人物图处理'}
+    label: {en_US: Explicit command defaults to person, zh_Hans: '!localdraw 默认按人物图处理'}
     default: true
   - name: explicit_compile_cjk
     type: boolean
-    label: {en_US: Compile CJK explicit prompts, zh_Hans: 中文 !stu 隔离整理}
-    description: {en_US: Convert only the explicit drawing text to an English prompt without reading or writing chat history., zh_Hans: 仅把 !stu 括号内的中文绘图要求独立整理为英文；不读取聊天上下文，也不写入会话。}
+    label: {en_US: Compile CJK explicit prompts, zh_Hans: 中文 !localdraw 隔离整理}
+    description: {en_US: Convert only the explicit drawing text to an English prompt without reading or writing chat history., zh_Hans: 仅把 !localdraw 括号内的中文绘图要求独立整理为英文；不读取聊天上下文，也不写入会话。}
     default: true
   - name: explicit_negative_prompt
     type: text
-    label: {en_US: Explicit command negative prompt, zh_Hans: '!stu 默认负面提示词'}
+    label: {en_US: Explicit command negative prompt, zh_Hans: '!localdraw 默认负面提示词'}
     default: low quality, worst quality, blurry, distorted anatomy, extra fingers, malformed hands, text, watermark, logo
   components:
     EventListener:

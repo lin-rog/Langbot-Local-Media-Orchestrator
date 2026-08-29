@@ -53,7 +53,7 @@ class MediaEventListener(EventListener):
             except Exception as exc:
                 LOGGER.warning("Delivery context capture failed: %s", exc)
 
-            if re.match(r"^\s*!stu(?:\s|$)", text, flags=re.I):
+            if re.match(r"^\s*!localdraw(?:\s|$)", text, flags=re.I):
                 event_context.prevent_default()
                 event_context.prevent_postorder()
                 if not self.plugin.enabled("draw"):
@@ -62,7 +62,7 @@ class MediaEventListener(EventListener):
                 parsed = self.plugin.parse_stu_arguments(text)
                 prompt = str(parsed.get("prompt", "") or "").strip()
                 if not prompt:
-                    await event_context.reply(MessageChain([Plain(text="用法：!stu (提示词) (GDC权重) (1024x1024)，普通图追加 --normal")]))
+                    await event_context.reply(MessageChain([Plain(text="用法：!localdraw (提示词) (角色 LoRA 权重) (1024x1024)，普通图追加 --normal")]))
                     return
                 if not bot_uuid:
                     bot_uuid = str(await event_context.get_bot_uuid())

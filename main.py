@@ -89,7 +89,7 @@ def normalize_size(value: str, default: str = "1024x1024") -> str:
 
 
 def parse_stu_arguments(command_text: str, default_size: str, default_person: bool) -> dict[str, Any]:
-    body = re.sub(r"^\s*!?stu\b", "", command_text, flags=re.I).strip()
+    body = re.sub(r"^\s*!?localdraw\b", "", command_text, flags=re.I).strip()
     normal = bool(re.search(r"(?:^|\s)--normal(?:\s|$)", body, flags=re.I))
     person = bool(re.search(r"(?:^|\s)--person(?:\s|$)", body, flags=re.I))
     body = re.sub(r"(?:^|\s)--(?:normal|person)(?=\s|$)", " ", body, flags=re.I).strip()

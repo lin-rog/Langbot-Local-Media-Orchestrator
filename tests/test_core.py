@@ -55,14 +55,14 @@ m = load_main()
 
 class CoreTests(unittest.TestCase):
     def test_parse_parenthesized_stu(self):
-        got = m.parse_stu_arguments("!stu (blue-haired girl by a window) (0.72) (1024x1536)", "1024x1024", True)
+        got = m.parse_stu_arguments("!localdraw (blue-haired girl by a window) (0.72) (1024x1536)", "1024x1024", True)
         self.assertEqual(got["prompt"], "blue-haired girl by a window")
         self.assertEqual(got["gdc_weight"], 0.72)
         self.assertEqual(got["size"], "1024x1536")
         self.assertTrue(got["is_person"])
 
     def test_normal_bypasses_person_defaults(self):
-        got = m.parse_stu_arguments("!stu (a bowl of ramen) () (1024x1024) --normal", "1024x1536", True)
+        got = m.parse_stu_arguments("!localdraw (a bowl of ramen) () (1024x1024) --normal", "1024x1536", True)
         self.assertFalse(got["is_person"])
         self.assertIsNone(got["gdc_weight"])
 

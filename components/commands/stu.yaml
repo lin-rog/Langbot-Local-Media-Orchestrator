@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Command
 metadata:
-  name: stu
+  name: localdraw
   label: {en_US: Direct local drawing, zh_Hans: 直接本地绘图}
   description: {en_US: Send an exact prompt to ComfyUI without any model or chat context., zh_Hans: 不经过任何模型和聊天上下文，直接把提示词交给 ComfyUI。}
 spec:

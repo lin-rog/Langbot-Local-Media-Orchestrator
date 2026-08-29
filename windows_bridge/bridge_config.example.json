@@ -1,0 +1,18 @@
+{
+  "shared_root": "C:\\LangBotBridge\\ComfyBridge\\queue",
+  "comfy_url": "http://127.0.0.1:8188",
+  "comfy_root": "C:\\path\\to\\ComfyUI",
+  "comfy_python": "C:\\path\\to\\ComfyUI\\.venv\\Scripts\\python.exe",
+  "comfy_start_timeout_seconds": 120,
+  "comfy_job_timeout_seconds": 300,
+  "gpu_lock_file": "C:\\LangBotBridge\\MediaBridge\\gpu.lock",
+  "tts_control_dir": "C:\\LangBotBridge\\TTSBridge\\queue\\control",
+  "tts_unload_timeout_seconds": 90,
+  "models": {
+    "unet": "anima_aestheticV11.safetensors",
+    "clip": "qwen_3_06b_base.safetensors",
+    "vae": "qwen_image_vae.safetensors",
+    "turbo_lora": "anima-turbo-lora-v0.1.safetensors",
+    "gdc_lora": "GDCqw.safetensors"
+  }
+}

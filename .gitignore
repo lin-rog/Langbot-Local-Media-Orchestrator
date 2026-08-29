@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+.pytest_cache/
+
+# Runtime state and local credentials/configuration
+state.json
+*.backup-*
+windows_bridge/bridge_config.json
+windows_bridge/tts_config.json
+
+# Generated media and queue data
+*.wav
+*.silk
+tests/live_test_output.png
+tests/queue-test/
+queue/
+audio/
+status/
+processing/
+control/

@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: Tool
+metadata:
+  name: generate_local_image
+  label: {en_US: Generate local image, zh_Hans: 本地生成图片}
+  description: {en_US: Generate one image with guarded local ComfyUI., zh_Hans: 通过带忙碌锁的本地 ComfyUI 生成一张图片。}
+spec:
+  parameters:
+    type: object
+    properties:
+      drawing_request:
+        type: string
+        description: A concise, self-contained summary of what should be drawn, including only conversation details relevant to the image. Do not write diffusion syntax.
+      size:
+        type: string
+        enum: [1024x1024, 1024x1536, 1536x1024]
+      caption:
+        type: string
+        description: Optional very short in-character caption sent with the finished image.
+    required: [drawing_request]
+  llm_prompt: |
+    You can create and send a real image to the current chat with this tool.
+    MUST call it when the user explicitly asks to draw, generate, show, send, or let them see an image, picture, illustration, sketch, painting, appearance, scene, outfit, or visual result, even when the request is phrased indirectly (for example: "show me now", "let me see it", "what does it look like", or "I want to see your drawing").
+    MUST call it in the same turn before claiming that you are showing, sending, drawing, finishing, or opening a picture. Never simulate displaying an image using prose or role-play actions.
+    SHOULD call it when an image is the natural visual payoff of the conversation and would materially satisfy the user's current intent. You may infer ordinary missing visual details from the active conversation instead of repeatedly asking questions.
+    MAY call it spontaneously during casual role-play only when sharing a picture is contextually natural and not disruptive. Do not use it merely because visual objects are mentioned, when discussing art hypothetically, or when the user only wants text analysis.
+    Use the current conversation to create a concise drawing_request that preserves only details relevant to the requested image.
+    Do not call it merely because an image was received or discussed. Do not call it more than once in a turn.
+    A separate stateless DeepSeek call compiles positive/negative prompts and decides person-versus-ordinary settings. Do not put diffusion syntax in drawing_request.
+    The plugin automatically adds the fixed anime style and configured LoRA trigger/weights.
+    After a successful queue result, briefly say drawing has started. Do not pretend the image is already visible, and do not continue asking questions until the image arrives.
+execution:
+  python:
+    path: generate_local_image.py
+    attr: GenerateLocalImage

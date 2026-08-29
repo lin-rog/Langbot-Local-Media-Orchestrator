@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: EventListener
+metadata:
+  name: default
+  label: {en_US: Media event listener, zh_Hans: 媒体事件监听器}
+spec:
+execution:
+  python:
+    path: default.py
+    attr: MediaEventListener
+

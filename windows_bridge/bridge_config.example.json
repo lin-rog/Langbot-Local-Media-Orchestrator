@@ -8,11 +8,20 @@
   "gpu_lock_file": "C:\\LangBotBridge\\MediaBridge\\gpu.lock",
   "tts_control_dir": "C:\\LangBotBridge\\TTSBridge\\queue\\control",
   "tts_unload_timeout_seconds": 90,
-  "models": {
-    "unet": "anima_aestheticV11.safetensors",
-    "clip": "qwen_3_06b_base.safetensors",
-    "vae": "qwen_image_vae.safetensors",
-    "turbo_lora": "anima-turbo-lora-v0.1.safetensors",
-    "gdc_lora": "GDCqw.safetensors"
-  }
+  "workflow_template": "workflows\\anima_text_to_image_api.json",
+  "workflow_bindings": {
+    "positive": {"node": "7", "input": "text", "required": true},
+    "negative": {"node": "8", "input": "text"},
+    "width": {"node": "9", "input": "width", "required": true},
+    "height": {"node": "9", "input": "height", "required": true},
+    "seed": {"node": "10", "input": "seed"},
+    "base_lora_weight": {"node": "3", "input": "strength_model"},
+    "filename_prefix": {"node": "12", "input": "filename_prefix"}
+  },
+  "workflow_static_inputs": [
+    {"node": "2", "input": "unet_name", "value": "anima_aestheticV11.safetensors"},
+    {"node": "3", "input": "lora_name", "value": "anima-turbo-lora-v0.1.safetensors"},
+    {"node": "5", "input": "clip_name", "value": "qwen_3_06b_base.safetensors"},
+    {"node": "6", "input": "vae_name", "value": "qwen_image_vae.safetensors"}
+  ]
 }

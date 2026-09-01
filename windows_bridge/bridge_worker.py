@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import msvcrt
 import os
@@ -38,8 +39,9 @@ class FileMutex:
 
 
 class QueueWorker:
-    def __init__(self, config: dict[str, Any]) -> None:
+    def __init__(self, config: dict[str, Any], config_dir: pathlib.Path | None = None) -> None:
         self.config = config
+        self.config_dir = (config_dir or pathlib.Path.cwd()).resolve()
         self.root = pathlib.Path(str(config["shared_root"]))
         self.requests = self.root / "requests"
         self.processing = self.root / "processing"
@@ -121,21 +123,87 @@ class QueueWorker:
             time.sleep(2)
         raise RuntimeError("ComfyUI did not become ready before startup timeout")
 
+    def _workflow_template_path(self) -> pathlib.Path:
+        raw = str(self.config.get("workflow_template", "") or "").strip()
+        if not raw:
+            raise RuntimeError("workflow_template is not configured")
+        path = pathlib.Path(raw)
+        return path.resolve() if path.is_absolute() else (self.config_dir / path).resolve()
+
+    @staticmethod
+    def _set_node_input(
+        workflow: dict[str, Any], node_id: Any, input_name: Any, value: Any
+    ) -> None:
+        node_key = str(node_id)
+        node = workflow.get(node_key)
+        if not isinstance(node, dict) or not isinstance(node.get("inputs"), dict):
+            raise RuntimeError(f"workflow node {node_key!r} is missing or has no inputs")
+        input_key = str(input_name)
+        if input_key not in node["inputs"]:
+            raise RuntimeError(
+                f"workflow node {node_key!r} has no input {input_key!r}"
+            )
+        node["inputs"][input_key] = value
+
+    def _load_workflow_template(self) -> dict[str, Any]:
+        path = self._workflow_template_path()
+        try:
+            template = json.loads(path.read_text(encoding="utf-8-sig"))
+        except FileNotFoundError as exc:
+            raise RuntimeError(f"workflow template does not exist: {path}") from exc
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(f"workflow template is not valid JSON: {path}") from exc
+        if not isinstance(template, dict):
+            raise RuntimeError("workflow template must be a JSON object")
+        if isinstance(template.get("nodes"), list):
+            raise RuntimeError(
+                "workflow_template must use ComfyUI API format; in ComfyUI choose "
+                "Save (API Format), not the editable UI workflow format"
+            )
+        for node_id, node in template.items():
+            if not isinstance(node, dict) or not isinstance(node.get("class_type"), str):
+                raise RuntimeError(
+                    f"workflow template node {node_id!r} is not in ComfyUI API format"
+                )
+        return template
+
     def workflow(self, request: dict[str, Any]) -> dict[str, Any]:
-        models = self.config["models"]
-        return {
-            "2": {"class_type": "UNETLoader", "inputs": {"unet_name": models["unet"], "weight_dtype": "default"}},
-            "3": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["2", 0], "lora_name": models["turbo_lora"], "strength_model": float(request["turbo_weight"])}},
-            "4": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["3", 0], "lora_name": models["gdc_lora"], "strength_model": float(request["gdc_weight"])}},
-            "5": {"class_type": "CLIPLoader", "inputs": {"clip_name": models["clip"], "type": "stable_diffusion", "device": "default"}},
-            "6": {"class_type": "VAELoader", "inputs": {"vae_name": models["vae"]}},
-            "7": {"class_type": "CLIPTextEncode", "inputs": {"text": str(request["positive"]), "clip": ["5", 0]}},
-            "8": {"class_type": "CLIPTextEncode", "inputs": {"text": str(request.get("negative", "")), "clip": ["5", 0]}},
-            "9": {"class_type": "EmptyLatentImage", "inputs": {"width": int(request["width"]), "height": int(request["height"]), "batch_size": 1}},
-            "10": {"class_type": "KSampler", "inputs": {"seed": secrets.randbelow(2**63 - 1), "steps": 30, "cfg": 4.0, "sampler_name": "er_sde", "scheduler": "simple", "denoise": 1.0, "model": ["4", 0], "positive": ["7", 0], "negative": ["8", 0], "latent_image": ["9", 0]}},
-            "11": {"class_type": "VAEDecode", "inputs": {"samples": ["10", 0], "vae": ["6", 0]}},
-            "12": {"class_type": "SaveImage", "inputs": {"filename_prefix": f"LangBot/{request['request_id']}", "images": ["11", 0]}},
-        }
+        workflow = copy.deepcopy(self._load_workflow_template())
+        for override in self.config.get("workflow_static_inputs", []) or []:
+            if not isinstance(override, dict):
+                raise RuntimeError("workflow_static_inputs entries must be objects")
+            self._set_node_input(
+                workflow, override.get("node"), override.get("input"), override.get("value")
+            )
+
+        runtime_values = dict(request)
+        runtime_values.setdefault("seed", secrets.randbelow(2**63 - 1))
+        runtime_values.setdefault(
+            "filename_prefix", f"LangBot/{request['request_id']}"
+        )
+        bindings = self.config.get("workflow_bindings", {}) or {}
+        if not isinstance(bindings, dict):
+            raise RuntimeError("workflow_bindings must be an object")
+        for request_field, binding in bindings.items():
+            if binding is None:
+                continue
+            if not isinstance(binding, dict):
+                raise RuntimeError(
+                    f"workflow binding for {request_field!r} must be an object"
+                )
+            if request_field not in runtime_values:
+                if bool(binding.get("required", False)):
+                    raise RuntimeError(
+                        f"required workflow request field is missing: {request_field}"
+                    )
+                continue
+            self._set_node_input(
+                workflow,
+                binding.get("node"),
+                binding.get("input"),
+                runtime_values[request_field],
+            )
+        return workflow
 
     def run_request(self, request_file: pathlib.Path) -> None:
         job_id = request_file.stem
@@ -221,8 +289,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True)
     args = parser.parse_args()
-    config = json.loads(pathlib.Path(args.config).resolve().read_text(encoding="utf-8-sig"))
-    QueueWorker(config).serve()
+    config_path = pathlib.Path(args.config).resolve()
+    config = json.loads(config_path.read_text(encoding="utf-8-sig"))
+    QueueWorker(config, config_path.parent).serve()
 
 
 if __name__ == "__main__":

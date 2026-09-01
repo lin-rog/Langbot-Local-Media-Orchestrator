@@ -4,7 +4,7 @@ metadata:
   author: lin-rog
   name: local-media-orchestrator
   repository: https://github.com/lin-rog/Langbot-Local-Media-Orchestrator
-  version: 0.4.0
+  version: 0.5.0
   description:
     en_US: Context-safe image understanding and guarded local ComfyUI generation.
     zh_Hans: 安全识图与本地 ComfyUI 绘图协调器。
@@ -75,7 +75,7 @@ spec:
   - name: prompt_compiler_instruction
     type: text
     label: {en_US: Prompt compiler instruction, zh_Hans: 绘图提示词整理规则}
-    default: 你是扩散模型提示词整理器。根据绘图意图输出且只输出一个 JSON 对象，字段为 positive_prompt、negative_prompt、is_person。正负提示词使用英文；保留主体、外观、动作、构图、场景、光照和氛围；不要添加固定画风词、GDCqw 或 LoRA 名称；is_person 仅在人物或拟人角色是主体时为 true。
+    default: 你是扩散模型提示词整理器。根据绘图意图输出且只输出一个 JSON 对象，字段为 positive_prompt、negative_prompt、is_person。正负提示词使用英文；保留主体、外观、动作、构图、场景、光照和氛围；不要添加固定画风词、LoRA 触发词或模型名称；is_person 仅在人物或拟人角色是主体时为 true。
   - name: bridge_shared_dir
     type: string
     label: {en_US: Bridge shared directory, zh_Hans: 绘图桥共享目录}
@@ -125,6 +125,26 @@ spec:
     type: text
     label: {en_US: Fixed style prefix, zh_Hans: 固定画风提示词}
     default: Japanese anime style, cinematic atmosphere, soft lighting, vibrant colors, clean line art, detailed background
+  - name: person_base_lora_weight
+    type: string
+    label: {en_US: Person base LoRA weight, zh_Hans: 人物图基础 LoRA 权重}
+    description: {en_US: Sent to the Windows bridge as base_lora_weight; the workflow binding may ignore it., zh_Hans: 作为 base_lora_weight 发送给 Windows bridge；工作流未绑定时会忽略。}
+    default: '0.15'
+  - name: scene_base_lora_weight
+    type: string
+    label: {en_US: Scene base LoRA weight, zh_Hans: 普通图基础 LoRA 权重}
+    description: {en_US: Sent to the Windows bridge as base_lora_weight for non-person images., zh_Hans: 普通图以 base_lora_weight 发送给 Windows bridge。}
+    default: '0.30'
+  - name: person_style_lora_weight
+    type: string
+    label: {en_US: Default person style LoRA weight, zh_Hans: 人物图默认风格 LoRA 权重}
+    description: {en_US: Generic optional workflow value; no private LoRA name or trigger word is included., zh_Hans: 通用可选工作流参数；插件不附带任何私人 LoRA 名称或触发词。}
+    default: '0.0'
+  - name: scene_style_lora_weight
+    type: string
+    label: {en_US: Default scene style LoRA weight, zh_Hans: 普通图默认风格 LoRA 权重}
+    description: {en_US: Generic optional workflow value for non-person images., zh_Hans: 普通图使用的通用可选工作流参数。}
+    default: '0.0'
   - name: explicit_default_person
     type: boolean
     label: {en_US: Explicit command defaults to person, zh_Hans: '!localdraw 默认按人物图处理'}

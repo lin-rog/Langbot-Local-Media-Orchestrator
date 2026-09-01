@@ -47,7 +47,7 @@ class DrawTarget:
     negative: str
     size: str
     is_person: bool
-    gdc_weight: float | None
+    style_lora_weight: float | None
     caption: str
 
 
@@ -109,7 +109,12 @@ def parse_stu_arguments(command_text: str, default_size: str, default_person: bo
         if size_match and not groups:
             size = normalize_size(size_match.group(0), default_size)
     is_person = person or (default_person and not normal)
-    return {"prompt": prompt.strip(), "gdc_weight": weight, "size": size, "is_person": is_person}
+    return {
+        "prompt": prompt.strip(),
+        "style_lora_weight": weight,
+        "size": size,
+        "is_person": is_person,
+    }
 
 
 class LocalMediaOrchestrator(BasePlugin):
@@ -355,7 +360,7 @@ class LocalMediaOrchestrator(BasePlugin):
         style = str(self.cfg("style_prefix", "") or "").strip()
         quality = "masterpiece, best quality, score_7, coherent single-scene composition"
         subject_guard = "one main character" if is_person else "one coherent scene"
-        parts = (["GDCqw"] if is_person else []) + ([style] if style else []) + [quality, subject_guard, prompt.strip()]
+        parts = ([style] if style else []) + [quality, subject_guard, prompt.strip()]
         return ", ".join(part for part in parts if part)
 
     @staticmethod
@@ -383,8 +388,32 @@ class LocalMediaOrchestrator(BasePlugin):
             "width": width,
             "height": height,
             "is_person": target.is_person,
-            "turbo_weight": 0.15 if target.is_person else 0.30,
-            "gdc_weight": target.gdc_weight if target.gdc_weight is not None else (0.60 if target.is_person else 0.0),
+            "base_lora_weight": clamp_float(
+                self.cfg(
+                    "person_base_lora_weight"
+                    if target.is_person
+                    else "scene_base_lora_weight",
+                    "0.15" if target.is_person else "0.30",
+                ),
+                0.15 if target.is_person else 0.30,
+                0.0,
+                2.0,
+            ),
+            "style_lora_weight": (
+                target.style_lora_weight
+                if target.style_lora_weight is not None
+                else clamp_float(
+                    self.cfg(
+                        "person_style_lora_weight"
+                        if target.is_person
+                        else "scene_style_lora_weight",
+                        "0.0",
+                    ),
+                    0.0,
+                    0.0,
+                    2.0,
+                )
+            ),
         }
         root = self._bridge_root()
         requests_dir = root / "requests"

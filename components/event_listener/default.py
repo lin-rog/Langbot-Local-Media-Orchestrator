@@ -85,7 +85,7 @@ class MediaEventListener(EventListener):
                     negative=negative,
                     size=parsed["size"],
                     is_person=bool(parsed["is_person"]),
-                    gdc_weight=parsed["gdc_weight"],
+                    style_lora_weight=parsed["style_lora_weight"],
                     caption="",
                 )
                 if not self.plugin.queue_draw(target):

@@ -33,7 +33,7 @@ class GenerateLocalImage(Tool):
             negative=compiled["negative"],
             size=self.plugin.normalize_size(str(params.get("size", "") or self.plugin.cfg("draw_default_size", "1024x1024"))),
             is_person=bool(compiled["is_person"]),
-            gdc_weight=None,
+            style_lora_weight=None,
             caption=str(params.get("caption", "") or "")[:300],
         )
         if not self.plugin.queue_draw(target):

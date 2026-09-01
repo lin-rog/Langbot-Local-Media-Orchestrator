@@ -57,26 +57,27 @@ class CoreTests(unittest.TestCase):
     def test_parse_parenthesized_stu(self):
         got = m.parse_stu_arguments("!localdraw (blue-haired girl by a window) (0.72) (1024x1536)", "1024x1024", True)
         self.assertEqual(got["prompt"], "blue-haired girl by a window")
-        self.assertEqual(got["gdc_weight"], 0.72)
+        self.assertEqual(got["style_lora_weight"], 0.72)
         self.assertEqual(got["size"], "1024x1536")
         self.assertTrue(got["is_person"])
 
     def test_normal_bypasses_person_defaults(self):
         got = m.parse_stu_arguments("!localdraw (a bowl of ramen) () (1024x1024) --normal", "1024x1536", True)
         self.assertFalse(got["is_person"])
-        self.assertIsNone(got["gdc_weight"])
+        self.assertIsNone(got["style_lora_weight"])
 
     def test_positive_prefixes(self):
         plugin = m.LocalMediaOrchestrator()
         plugin.config = {"style_prefix": "STYLE"}
         person = plugin.prepare_positive("subject", True)
-        self.assertTrue(person.startswith("GDCqw, STYLE, "))
+        self.assertTrue(person.startswith("STYLE, "))
         self.assertIn("coherent single-scene composition", person)
         self.assertIn("one main character", person)
         self.assertTrue(person.endswith("subject"))
         normal = plugin.prepare_positive("subject", False)
         self.assertTrue(normal.startswith("STYLE, "))
         self.assertIn("one coherent scene", normal)
+        self.assertNotIn("GDCqw", person)
         self.assertNotIn("GDCqw", normal)
         self.assertTrue(normal.endswith("subject"))
 
